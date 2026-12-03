@@ -1,0 +1,6 @@
+{
+  "name": "ระบบจัดการเรื่องร้องเรียนลูกจ้างและติดตามกรอบเวลา (Labor Complaint Management)",
+  "description": "ระบบฐานข้อมูลจัดเก็บคำร้องเรียนของลูกจ้าง ติดตามกรอบระยะเวลา 60 วัน (สีน้ำเงิน) และขยายเวลา 90 วัน (สีแดง) แจ้งเตือนอัตโนมัติ ส่งอีเมลแจ้งเตือน tossapol6868@gmail.com บันทึกประวัติ และแนบไฟล์เอกสาร",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
