@@ -8,7 +8,7 @@ import {
   Plus, 
   FileText, 
   Mail, 
-  RotateCcw
+  HardDriveDownload
 } from 'lucide-react';
 
 interface HeaderProps {
@@ -19,7 +19,7 @@ interface HeaderProps {
   onOpenNotifications: () => void;
   onOpenEmailLog: () => void;
   onOpenPrintReport: () => void;
-  onResetDemoData: () => void;
+  onOpenDataBackup: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -29,7 +29,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenNotifications,
   onOpenEmailLog,
   onOpenPrintReport,
-  onResetDemoData,
+  onOpenDataBackup,
 }) => {
 
   // Calculate urgent alert count
@@ -142,13 +142,14 @@ export const Header: React.FC<HeaderProps> = ({
               </div>
             </div>
 
-            {/* Reset Demo Data Button */}
+            {/* Local File Save / Backup Modal Button */}
             <button
-              onClick={onResetDemoData}
-              className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg border border-slate-200 transition-colors"
-              title="รีเซ็ตข้อมูลตัวอย่างมาตรฐาน"
+              onClick={onOpenDataBackup}
+              className="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 rounded-lg border border-slate-200 transition-colors"
+              title="บันทึกไฟล์ลงเครื่อง / เปิดไฟล์ข้อมูล (.json)"
             >
-              <RotateCcw className="w-4 h-4" />
+              <HardDriveDownload className="w-4 h-4 text-slate-600" />
+              <span className="hidden xl:inline">สำรองไฟล์</span>
             </button>
 
             {/* New Complaint CTA Button */}

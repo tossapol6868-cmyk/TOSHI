@@ -16,7 +16,9 @@ import {
   XCircle,
   AlertTriangle,
   Send,
-  Trash2
+  Trash2,
+  Plus,
+  HardDriveDownload
 } from 'lucide-react';
 
 interface ComplaintTableProps {
@@ -33,6 +35,8 @@ interface ComplaintTableProps {
   onDeleteComplaint: (complaintId: string) => void;
   onUpdateCompletionInfo: (complaintId: string, completionNo: string, completionDate: string) => void;
   onExportCsv: () => void;
+  onNewComplaint?: () => void;
+  onOpenDataBackup?: () => void;
   activeFilter?: string;
   onFilterChange?: (filter: string) => void;
 }
@@ -45,6 +49,8 @@ export const ComplaintTable: React.FC<ComplaintTableProps> = ({
   onDeleteComplaint,
   onUpdateCompletionInfo,
   onExportCsv,
+  onNewComplaint,
+  onOpenDataBackup,
   activeFilter = 'all',
   onFilterChange,
 }) => {
@@ -233,7 +239,17 @@ export const ComplaintTable: React.FC<ComplaintTableProps> = ({
           />
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+        <div className="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap">
+          {onOpenDataBackup && (
+            <button
+              onClick={onOpenDataBackup}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 hover:bg-blue-100 rounded-xl transition-colors shadow-2xs"
+              title="บันทึกไฟล์ข้อมูลลงเครื่อง หรือเปิดไฟล์ .json ที่บันทึกไว้"
+            >
+              <HardDriveDownload className="w-3.5 h-3.5" />
+              <span>บันทึก/เปิดไฟล์ (.json)</span>
+            </button>
+          )}
           <button
             onClick={onExportCsv}
             className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors shadow-2xs"
@@ -266,11 +282,45 @@ export const ComplaintTable: React.FC<ComplaintTableProps> = ({
             {filteredList.length === 0 ? (
               <tr>
                 <td colSpan={10} className="py-12 text-center text-slate-400">
-                  <div className="max-w-xs mx-auto space-y-2">
-                    <FileText className="w-8 h-8 text-slate-300 mx-auto" />
-                    <p className="font-medium text-slate-600">ไม่พบข้อมูลตามเงื่อนไขที่ค้นหา</p>
-                    <p className="text-[11px] text-slate-400">ลองเปลี่ยนคำค้นหาหรือเลือกแท็บอื่น</p>
-                  </div>
+                  {complaints.length === 0 ? (
+                    <div className="max-w-md mx-auto space-y-3 px-4">
+                      <FileText className="w-9 h-9 text-slate-300 mx-auto" />
+                      <div>
+                        <p className="font-bold text-sm text-slate-700">ยังไม่มีข้อมูลคำร้องเรียนในระบบ</p>
+                        <p className="text-xs text-slate-500 mt-1">
+                          เริ่มต้นใช้งานโดยลงทะเบียนคำร้องเรียนใหม่ หรือเปิดไฟล์ข้อมูล (.json) ที่เคยบันทึกไว้จากเครื่องของท่าน
+                        </p>
+                      </div>
+                      <div className="flex items-center justify-center gap-2 flex-wrap pt-1">
+                        {onNewComplaint && (
+                          <button
+                            type="button"
+                            onClick={onNewComplaint}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                          >
+                            <Plus className="w-4 h-4" />
+                            <span>ลงทะเบียนคำร้องใหม่</span>
+                          </button>
+                        )}
+                        {onOpenDataBackup && (
+                          <button
+                            type="button"
+                            onClick={onOpenDataBackup}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+                          >
+                            <HardDriveDownload className="w-4 h-4 text-slate-600" />
+                            <span>เปิดไฟล์จากเครื่อง (.json)</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="max-w-xs mx-auto space-y-2">
+                      <FileText className="w-8 h-8 text-slate-300 mx-auto" />
+                      <p className="font-medium text-slate-600">ไม่พบข้อมูลตามเงื่อนไขที่ค้นหา</p>
+                      <p className="text-[11px] text-slate-400">ลองเปลี่ยนคำค้นหาหรือเลือกแท็บอื่น</p>
+                    </div>
+                  )}
                 </td>
               </tr>
             ) : (

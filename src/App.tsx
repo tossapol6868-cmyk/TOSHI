@@ -5,14 +5,15 @@
  * แจ้งเตือนอีเมลอัตโนมัติ tossapol6868@gmail.com, บันทึกประวัติ และแนบไฟล์เอกสาร
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Complaint, ComplaintStatus, IN_PROGRESS_STAGE_LABELS, SystemUser, EmailDispatchLog } from './types/complaint';
 import { 
   getStoredComplaints, 
   saveComplaints, 
+  fetchServerComplaints,
+  saveServerComplaints,
   getCurrentUser, 
-  setCurrentUser, 
-  resetToDefaultData 
+  setCurrentUser
 } from './services/storage';
 import { 
   sendStatusChangeNotification, 
@@ -25,6 +26,7 @@ import { ComplaintModal } from './components/ComplaintModal';
 import { EmailLogModal } from './components/EmailLogModal';
 import { PrintReportModal } from './components/PrintReportModal';
 import { NotificationDrawer } from './components/NotificationDrawer';
+import { DataBackupModal } from './components/DataBackupModal';
 import { formatThaiDate } from './utils/dateUtils';
 import { CheckCircle2, Mail, Info, AlertTriangle } from 'lucide-react';
 
@@ -39,6 +41,8 @@ export default function App() {
   const [isNotificationDrawerOpen, setIsNotificationDrawerOpen] = useState(false);
   const [isEmailLogModalOpen, setIsEmailLogModalOpen] = useState(false);
   const [isPrintReportModalOpen, setIsPrintReportModalOpen] = useState(false);
+  const [isDataBackupModalOpen, setIsDataBackupModalOpen] = useState(false);
+  const serverHydratedRef = useRef(false);
 
   // Toast notification state
   const [toast, setToast] = useState<{
@@ -48,9 +52,37 @@ export default function App() {
     type?: 'success' | 'info' | 'warning';
   } | null>(null);
 
-  // Sync complaints to localStorage on change
+  // Hydrate from server persistent database on initial load (never creates mock data)
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const serverData = await fetchServerComplaints();
+      if (!active) return;
+
+      if (serverData) {
+        if (serverData.exists) {
+          setComplaints(serverData.complaints);
+          saveComplaints(serverData.complaints);
+        } else {
+          const localExisting = getStoredComplaints();
+          if (localExisting.length > 0) {
+            await saveServerComplaints(localExisting);
+          }
+        }
+      }
+      serverHydratedRef.current = true;
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Sync complaints to localStorage and server database on change
   useEffect(() => {
     saveComplaints(complaints);
+    if (serverHydratedRef.current) {
+      void saveServerComplaints(complaints);
+    }
   }, [complaints]);
 
   // Handle User Change
@@ -340,11 +372,20 @@ export default function App() {
     showToast('ส่งออกข้อมูล CSV/Excel เรียบร้อยแล้ว', 'info');
   };
 
-  // Reset to default demo data
-  const handleResetDemoData = () => {
-    const def = resetToDefaultData();
-    setComplaints(def);
-    showToast('รีเซ็ตข้อมูลตัวอย่างกลับเป็นค่ามาตรฐานแล้ว', 'info');
+  // Import complaints from local JSON backup file
+  const handleImportComplaints = (imported: Complaint[], mode: 'replace' | 'merge') => {
+    if (mode === 'replace') {
+      setComplaints(imported);
+      showToast('นำเข้าข้อมูลเรียบร้อยแล้ว', 'success', `โหลดข้อมูล ${imported.length} รายการแทนที่ข้อมูลเดิมแล้ว`);
+      return;
+    }
+
+    setComplaints((prev) => {
+      const existingIds = new Set(prev.map((c) => c.id));
+      const newOnes = imported.filter((c) => !existingIds.has(c.id));
+      return [...newOnes, ...prev];
+    });
+    showToast('รวมข้อมูลจากไฟล์เรียบร้อยแล้ว', 'success', `นำเข้าข้อมูลจากไฟล์ ${imported.length} รายการ`);
   };
 
   return (
@@ -359,7 +400,7 @@ export default function App() {
         onOpenNotifications={() => setIsNotificationDrawerOpen(true)}
         onOpenEmailLog={() => setIsEmailLogModalOpen(true)}
         onOpenPrintReport={() => setIsPrintReportModalOpen(true)}
-        onResetDemoData={handleResetDemoData}
+        onOpenDataBackup={() => setIsDataBackupModalOpen(true)}
       />
 
       {/* Main Content Viewport */}
@@ -381,6 +422,8 @@ export default function App() {
           onDeleteComplaint={handleDeleteComplaint}
           onUpdateCompletionInfo={handleUpdateCompletionInfo}
           onExportCsv={handleExportCsv}
+          onNewComplaint={handleOpenNewComplaint}
+          onOpenDataBackup={() => setIsDataBackupModalOpen(true)}
           activeFilter={activeFilter}
           onFilterChange={setActiveFilter}
         />
@@ -460,6 +503,16 @@ export default function App() {
         onClose={() => setIsNotificationDrawerOpen(false)}
         complaints={complaints}
         onSelectComplaint={handleSelectComplaint}
+      />
+
+      {/* Local File Save / Backup Modal */}
+      <DataBackupModal
+        isOpen={isDataBackupModalOpen}
+        onClose={() => setIsDataBackupModalOpen(false)}
+        complaints={complaints}
+        onImportComplaints={handleImportComplaints}
+        onExportCsv={handleExportCsv}
+        onShowToast={showToast}
       />
 
     </div>

@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
+import fs from 'node:fs/promises';
 import path from 'path';
 import { parseDbdCopiedText, type DbdEntityResult } from './src/utils/dbdParser.ts';
 
@@ -99,13 +100,69 @@ function mapGeminiErrorMessage(err: unknown): { status: number; message: string 
   };
 }
 
+const DATA_DIR = path.resolve(import.meta.dirname, 'data');
+const COMPLAINTS_DATA_FILE = path.join(DATA_DIR, 'complaints.json');
+
+async function readComplaintsFile(): Promise<{ exists: boolean; complaints: unknown[] }> {
+  try {
+    const raw = await fs.readFile(COMPLAINTS_DATA_FILE, 'utf-8');
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return { exists: true, complaints: parsed };
+    }
+    if (parsed && typeof parsed === 'object' && Array.isArray((parsed as { complaints?: unknown[] }).complaints)) {
+      return { exists: true, complaints: (parsed as { complaints: unknown[] }).complaints };
+    }
+    return { exists: true, complaints: [] };
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException)?.code === 'ENOENT') {
+      return { exists: false, complaints: [] };
+    }
+    throw err;
+  }
+}
+
+async function writeComplaintsFile(complaints: unknown[]): Promise<void> {
+  await fs.mkdir(DATA_DIR, { recursive: true });
+  const tempFile = `${COMPLAINTS_DATA_FILE}.tmp`;
+  const payload = JSON.stringify({ updatedAt: new Date().toISOString(), complaints }, null, 2);
+  await fs.writeFile(tempFile, payload, 'utf-8');
+  await fs.rename(tempFile, COMPLAINTS_DATA_FILE);
+}
+
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: '2mb' }));
+  app.use(express.json({ limit: '15mb' }));
 
   // Health check
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, hasGeminiKey: Boolean(process.env.GEMINI_API_KEY?.trim()) });
+  });
+
+  // Persistent complaints database API (never generates mock data)
+  app.get('/api/complaints', async (_req, res) => {
+    try {
+      const data = await readComplaintsFile();
+      res.json(data);
+    } catch (err) {
+      console.error('Failed to read complaints database:', err);
+      res.status(500).json({ error: 'ไม่สามารถอ่านข้อมูลจากฐานข้อมูลเซิร์ฟเวอร์ได้' });
+    }
+  });
+
+  app.put('/api/complaints', async (req, res) => {
+    try {
+      const complaints = req.body?.complaints;
+      if (!Array.isArray(complaints)) {
+        res.status(400).json({ error: 'รูปแบบข้อมูลไม่ถูกต้อง (ต้องเป็นรายการคำร้องเรียน)' });
+        return;
+      }
+      await writeComplaintsFile(complaints);
+      res.json({ ok: true, count: complaints.length, updatedAt: new Date().toISOString() });
+    } catch (err) {
+      console.error('Failed to save complaints database:', err);
+      res.status(500).json({ error: 'ไม่สามารถบันทึกข้อมูลลงฐานข้อมูลเซิร์ฟเวอร์ได้' });
+    }
   });
 
   // Search business establishment referencing DBD DataWarehouse via Gemini Google Search grounding
