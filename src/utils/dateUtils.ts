@@ -153,6 +153,7 @@ export function getComplaintDeadlineInfo(complaint: Complaint, referenceDate = n
 export function getCategoryLabel(category: string): string {
   const map: Record<string, string> = {
     wage: 'ค่าจ้าง',
+    piece_rate_wage: 'ค่าจ้างตามผลงาน',
     overtime: 'ค่าล่วงเวลา',
     holiday_work: 'ค่าทำงานในวันหยุด',
     holiday_overtime: 'ค่าล่วงเวลาในวันหยุด',

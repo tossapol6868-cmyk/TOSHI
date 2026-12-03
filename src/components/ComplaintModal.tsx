@@ -318,6 +318,7 @@ export const ComplaintModal: React.FC<ComplaintModalProps> = ({
   // Category Title map
   const categoryTitles: Record<ComplaintCategory, string> = {
     wage: 'ค่าจ้าง',
+    piece_rate_wage: 'ค่าจ้างตามผลงาน',
     overtime: 'ค่าล่วงเวลา',
     holiday_work: 'ค่าทำงานในวันหยุด',
     holiday_overtime: 'ค่าล่วงเวลาในวันหยุด',
@@ -1315,6 +1316,7 @@ export const ComplaintModal: React.FC<ComplaintModalProps> = ({
                           className="w-full p-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-xs text-slate-900 font-semibold"
                         >
                           <option value="wage">ค่าจ้าง</option>
+                          <option value="piece_rate_wage">ค่าจ้างตามผลงาน</option>
                           <option value="overtime">ค่าล่วงเวลา</option>
                           <option value="holiday_work">ค่าทำงานในวันหยุด</option>
                           <option value="holiday_overtime">ค่าล่วงเวลาในวันหยุด</option>
